@@ -22,8 +22,19 @@ const allowedOrigins = rawOrigins.split(",").map((s) => s.trim()).filter(Boolean
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) return callback(null, true); // allow non-browser requests like curl/postman or same-origin
+      // allow non-browser requests like curl/postman or same-origin
+      if (!origin) return callback(null, true);
+
+      // exact match or wildcard
       if (allowedOrigins.includes("*") || allowedOrigins.includes(origin)) return callback(null, true);
+
+      // allow Vercel-hosted frontends (any subdomain that ends with .vercel.app)
+      try {
+        if (typeof origin === 'string' && origin.endsWith('.vercel.app')) return callback(null, true);
+      } catch (err) {
+        // ignore and fall through to deny
+      }
+
       return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
